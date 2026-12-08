@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Skills Marketplace Architecture",
+    "output": "architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "User",
+      "sublabel": "Browser",
+      "pos": [
+        40,
+        200
+      ],
+      "size": [
+        120,
+        60
+      ]
+    },
+    {
+      "id": "fe",
+      "type": "frontend",
+      "label": "React SPA",
+      "sublabel": "Vite :5173, hash router",
+      "pos": [
+        250,
+        200
+      ],
+      "size": [
+        150,
+        60
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Express API",
+      "sublabel": "/api/skills, /api/stats :3001",
+      "pos": [
+        500,
+        200
+      ],
+      "size": [
+        170,
+        60
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "SQLite",
+      "sublabel": "data.db skills table",
+      "pos": [
+        780,
+        200
+      ],
+      "size": [
+        140,
+        60
+      ]
+    },
+    {
+      "id": "sync",
+      "type": "backend",
+      "label": "Sync Job",
+      "sublabel": "startup + POST /api/sync",
+      "pos": [
+        500,
+        340
+      ],
+      "size": [
+        170,
+        60
+      ]
+    },
+    {
+      "id": "skills",
+      "type": "external",
+      "label": "skills.sh API",
+      "sublabel": "v1, OIDC bearer",
+      "pos": [
+        500,
+        470
+      ],
+      "size": [
+        170,
+        60
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Local dev machine",
+      "wraps": [
+        "fe",
+        "api",
+        "db",
+        "sync"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "u-fe",
+      "from": "user",
+      "to": "fe",
+      "label": "HTTP"
+    },
+    {
+      "id": "fe-api",
+      "from": "fe",
+      "to": "api",
+      "label": "/api proxy",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-db",
+      "from": "api",
+      "to": "db",
+      "label": "SQL read"
+    },
+    {
+      "id": "api-sync",
+      "from": "api",
+      "to": "sync",
+      "label": "trigger",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 24
+    },
+    {
+      "id": "sync-db",
+      "from": "sync",
+      "to": "db",
+      "label": "upsert",
+      "fromSide": "right",
+      "toSide": "bottom",
+      "variant": "dashed"
+    },
+    {
+      "id": "sync-ext",
+      "from": "sync",
+      "to": "skills",
+      "label": "HTTPS fetch",
+      "variant": "security",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 24
+    }
+  ],
+  "cards": []
+}

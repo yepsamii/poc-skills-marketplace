@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Skills Sync Data Flow",
+    "output": "dataflow.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1068,
+      540
+    ]
+  },
+  "stages": [
+    {
+      "label": "Source"
+    },
+    {
+      "label": "Sync"
+    },
+    {
+      "label": "Store"
+    },
+    {
+      "label": "Serve"
+    },
+    {
+      "label": "Consume"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "list",
+      "type": "external",
+      "label": "skills.sh /skills",
+      "sublabel": "500 per page",
+      "stage": 0,
+      "row": 0
+    },
+    {
+      "id": "detail",
+      "type": "external",
+      "label": "skills.sh detail",
+      "sublabel": "top 50",
+      "stage": 0,
+      "row": 2
+    },
+    {
+      "id": "sync",
+      "type": "backend",
+      "label": "sync()",
+      "sublabel": "retry 429/503",
+      "stage": 1,
+      "row": 1
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "SQLite skills",
+      "sublabel": "readme, audits_json",
+      "stage": 2,
+      "row": 1
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Express API",
+      "sublabel": "whitelisted filters",
+      "stage": 3,
+      "row": 1
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "React UI",
+      "sublabel": "list + detail",
+      "stage": 4,
+      "row": 1
+    }
+  ],
+  "flows": [
+    {
+      "from": "list",
+      "to": "sync",
+      "label": "skill metadata",
+      "classification": "public",
+      "variant": "emphasis"
+    },
+    {
+      "from": "detail",
+      "to": "sync",
+      "label": "SKILL.md + audits",
+      "classification": "public",
+      "variant": "default"
+    },
+    {
+      "from": "sync",
+      "to": "db",
+      "label": "upsert",
+      "classification": "idempotent",
+      "variant": "emphasis"
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "label": "SQL",
+      "classification": "read-only",
+      "variant": "default"
+    },
+    {
+      "from": "api",
+      "to": "ui",
+      "label": "JSON",
+      "classification": "paged",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": []
+}

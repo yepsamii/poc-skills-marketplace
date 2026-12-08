@@ -1,0 +1,169 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Browse and Detail Request Flow",
+    "output": "sequence.html",
+    "viewBox": [
+      1000,
+      620
+    ],
+    "column_fit": "spread",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "User",
+      "sublabel": "browser"
+    },
+    {
+      "id": "spa",
+      "type": "frontend",
+      "label": "React SPA",
+      "sublabel": "Vite proxy"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Express API",
+      "sublabel": ":3001"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "SQLite",
+      "sublabel": "data.db"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 300,
+      "label": "List"
+    },
+    {
+      "from": 310,
+      "to": 490,
+      "label": "Detail"
+    }
+  ],
+  "messages": [
+    {
+      "id": "open",
+      "from": "user",
+      "to": "spa",
+      "y": 165,
+      "label": "open / search / sort",
+      "variant": "default"
+    },
+    {
+      "id": "list-req",
+      "from": "spa",
+      "to": "api",
+      "y": 195,
+      "label": "GET /api/skills?q&filter&sort",
+      "variant": "emphasis"
+    },
+    {
+      "id": "list-q",
+      "from": "api",
+      "to": "db",
+      "y": 225,
+      "label": "COUNT + SELECT LIMIT",
+      "variant": "default"
+    },
+    {
+      "id": "list-rows",
+      "from": "db",
+      "to": "api",
+      "y": 255,
+      "label": "rows",
+      "variant": "return"
+    },
+    {
+      "id": "list-res",
+      "from": "api",
+      "to": "spa",
+      "y": 285,
+      "label": "data + audit counts",
+      "variant": "return"
+    },
+    {
+      "id": "click",
+      "from": "user",
+      "to": "spa",
+      "y": 325,
+      "label": "click skill",
+      "variant": "default"
+    },
+    {
+      "id": "det-req",
+      "from": "spa",
+      "to": "api",
+      "y": 355,
+      "label": "GET /api/skills/:id",
+      "variant": "emphasis"
+    },
+    {
+      "id": "det-q",
+      "from": "api",
+      "to": "db",
+      "y": 385,
+      "label": "SELECT by id",
+      "variant": "default"
+    },
+    {
+      "id": "det-row",
+      "from": "db",
+      "to": "api",
+      "y": 415,
+      "label": "row",
+      "variant": "return"
+    },
+    {
+      "id": "det-res",
+      "from": "api",
+      "to": "spa",
+      "y": 445,
+      "label": "readme + audits",
+      "variant": "return"
+    },
+    {
+      "id": "render",
+      "from": "spa",
+      "to": "user",
+      "y": 475,
+      "label": "render SKILL.md",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "spa",
+      "from": 183,
+      "to": 482,
+      "type": "frontend"
+    },
+    {
+      "participant": "api",
+      "from": 195,
+      "to": 452,
+      "type": "backend"
+    },
+    {
+      "participant": "db",
+      "from": 220,
+      "to": 262,
+      "type": "database"
+    },
+    {
+      "participant": "db",
+      "from": 380,
+      "to": 422,
+      "type": "database"
+    }
+  ],
+  "cards": []
+}
