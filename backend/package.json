@@ -1,0 +1,13 @@
+{
+  "name": "skills-marketplace-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=.env src/server.js",
+    "sync": "node --env-file=.env src/sync.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^5.1.0"
+  }
+}
