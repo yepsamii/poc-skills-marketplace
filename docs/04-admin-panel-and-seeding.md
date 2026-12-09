@@ -120,7 +120,7 @@ export async function GET(req: Request) {
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'lineColor':'#306FC7'}}}%%
 flowchart LR
-  S[Admin: Start seed<br/>scope + limit] --> P[Planner<br/>list pages via relay<br/>per_page 500, by installs]
+  S[Admin: Start seed<br/>scope + limit<br/>only writes seed_run + 1 queue msg] --> P[Planner in queue consumer<br/>1 msg = 1 list page via relay<br/>per_page 500, by installs<br/>enqueues next page msg]
   P --> I[(seed_items<br/>planned)]
   T[Cron ticker every 1 min<br/>skip paused runs] -->|next 150 items| Q[(skills-ingest<br/>seed_item)]
   I --> T
@@ -135,6 +135,13 @@ flowchart LR
   class S gate
 ```
 
+- **Background only (ADR-030)**: the admin request does no work except insert
+  `seed_runs` (state `planning`) and enqueue one `seed_plan` message. Planning
+  (list pages, write `seed_items`), the ticker and ingest all run in the
+  Worker's `queue`/`scheduled` handlers, never in an HTTP request or the
+  browser. Closing the tab, an admin-panel outage or a failed deploy of the
+  panel does not stop a seed; progress is read from D1 when the panel is back.
+  A `seed_plan` failure retries via the queue, then the DLQ (replay in the panel).
 - **Ticker, not one big enqueue**: 150 items × 2 calls = 300 calls/min,
   matching the budget. Pause = ticker skips the run; resume = it picks up;
   cancel = remaining items `skipped`.
@@ -198,6 +205,7 @@ Workers Paid, `skills-relay-prod` live, prod Access app live.
 | Relay 401 | Alert; ingest pauses (all skills.sh jobs would fail) |
 | Item invalid | `seed_items.failed` + reason; bundle to `quarantine/` |
 | Worker deploy mid-seed | Ticker resumes from `seed_items` state |
+| Admin panel/website down or closed | No effect: seed runs from queue + cron. Pause/cancel needs the panel or `wrangler d1 execute` setting `seed_runs.state` (runbook 05 §4) |
 
 ## 7. Config and secrets (per environment)
 

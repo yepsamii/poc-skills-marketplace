@@ -20,6 +20,7 @@ before the prod seed. Add `--env staging` / `--env production` to commands.
 
 ## 4. Seed stuck or rate limited
 - Check: Seed & sync screen; `seed_items` by state; 429 count on Dashboard.
+- Panel down: seed keeps running on its own (ADR-030). To pause without the panel: `wrangler d1 execute <db> --command "UPDATE seed_runs SET state='paused' WHERE id='<id>'"`.
 - Fix: **Pause**, wait for the window, **Resume**. Failed items: **Retry failed**. Bad run: bulk-unlist by `seed_run_id`.
 - Verify: `planned` falls, `failed` stable.
 

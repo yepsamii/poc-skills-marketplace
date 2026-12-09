@@ -403,7 +403,7 @@ Full panel spec: [04-admin-panel-and-seeding.md](./04-admin-panel-and-seeding.md
 | POST | `/v1/admin/skills/{skillId}/unlist` · `/restore` · `/revoke` | Takedown actions; `revoke` needs a reason, sets `revoked=1`. |
 | GET/POST/PATCH | `/v1/admin/sources[/{id}]` | List, register, enable/disable, edit `config_json`. |
 | POST | `/v1/admin/sources/{id}/sync` | Sync one source now (takes the source lease). |
-| POST | `/v1/admin/seed-runs` · GET `/v1/admin/seed-runs[/{id}]` | Start a seed (`scope`, `limit`, `allowlist`), progress, items, errors. |
+| POST | `/v1/admin/seed-runs` (returns at once: row + one `seed_plan` queue message, ADR-030) · GET `/v1/admin/seed-runs[/{id}]` | Start a seed (`scope`, `limit`, `allowlist`), progress, items, errors. |
 | POST | `/v1/admin/seed-runs/{id}/pause` · `/resume` · `/cancel` | Seed control. |
 | POST | `/v1/admin/dlq/replay` | Re-enqueue dead-lettered messages (all or by id). |
 | GET | `/v1/admin/audit?actor=&action=&cursor=` | Audit log. |
@@ -426,6 +426,7 @@ has an `ingest_jobs` row; the consumer exits early if the job is already
 %%{init: {'theme':'base','themeVariables':{'lineColor':'#306FC7'}}}%%
 flowchart LR
   A[Cron planner<br/>takes source lease<br/>skills.sh list pages via relay<br/>GitHub sources] -->|sync_item| Q[(skills-ingest)]
+  SP[seed_plan msg<br/>1 list page per msg] -->|writes seed_items, next page| Q
   SD[Seed ticker, 1 min<br/>150 seed_items] -->|seed_item| Q
   S[POST /market/submissions<br/>POST /admin/skills] -->|submission / admin_add| Q
   Q --> RL{Rate Limiting binding<br/>skills.sh ≤ 300/min<br/>GitHub ≤ 5k/h with PAT}

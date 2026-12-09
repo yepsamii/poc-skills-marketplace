@@ -264,3 +264,12 @@ R2 bucket, 30-day retention. Market bundles are re-fetchable. RPO 24 h, RTO 4 h;
 
 ## ADR-029 Capacity estimate and staging load test (Design call)
 **Decision.** Estimate in 02 §14; k6 load test on staging before prod cut-over.
+
+## ADR-030 Seeding runs entirely as queue/cron background work (Owner call)
+**Context.** A seed takes hours to days; it must not depend on the admin browser or the admin panel being up.
+**Decision.** "Start seed" only inserts a `seed_runs` row and enqueues a `seed_plan` message. The
+queue consumer plans one list page per message (writes `seed_items`, enqueues the next page); the
+1-minute ticker enqueues `seed_item` messages; ingest consumes them. All state is in D1, so a
+deploy, crash or closed browser resumes from `seed_items`.
+**Alternative.** Plan inside the admin HTTP request (times out, dies with the tab).
+**Consequences.** Pause/cancel is a D1 state flip, possible without the panel (`wrangler d1 execute`).
