@@ -834,3 +834,49 @@ pricing. **Load test (ADR-029)**: before the prod cut-over run a k6 test on
 staging, 50 req/s on `/v1/me/skills` and `/v1/market/skills` for 10 min,
 with a seed running; pass = error rate < 0.1 %, p95 < 300 ms, no D1
 write errors. Results go in the release notes.
+
+## 15. Identity and storage map
+
+**Identity.** Users are not Cloudflare accounts. Identity is the existing Puku
+auth service (Google sign-in). The client sends `Authorization: Bearer <JWT>`;
+the Worker calls `${PUKU_API_URL}/auth/verify` and uses the returned `sub` as
+the owner key on every user row (N2). The Worker stores no passwords, no user
+table, no sessions; the verify result is cached 60 s (ADR-027). One `sub` =
+one library across all devices and clients (Cowork, Code, Chat, Web). Staging
+and prod have separate auth issuers and separate stores, so tokens and data
+never cross. Admins are separate: Cloudflare Access email, re-verified from
+`Cf-Access-Jwt-Assertion`, recorded as the actor in `admin_audit`.
+
+**Uniqueness.** `user_skills` PK `(user_sub, skill_key)`; install is an
+idempotent upsert on that pair. `personal_skills` is unique on
+`(owner_sub, slug)`; `personal_revisions` on `(personal_skill_id, rev)`.
+Built-ins have no `user_skills` row until the user disables one (ADR-008).
+
+**Where each thing lives**
+
+| Data | Store | Key |
+|------|-------|-----|
+| Library (installed, disabled, removed) | D1 `user_skills` | `(user_sub, skill_key)` |
+| Personal skill metadata | D1 `personal_skills` | `(owner_sub, slug)` |
+| Personal revisions | D1 `personal_revisions` + R2 `personal/{ownerSub}/{personalSkillId}/{rev}.tgz` | `(personal_skill_id, rev)` |
+| Submissions | D1 `skills.submitted_by` (user `sub`) | |
+| Legacy prefs | KV `prefs:{sub}`, lazily migrated into `user_skills` | |
+
+**Which store for what**
+
+| Store | Used for |
+|-------|----------|
+| D1 | Source of truth for metadata: catalog (`skills`, `skill_versions`, `sources`), `user_skills`, personal metadata, review/audit tables, `ingest_jobs`, `seed_items`, the skills.sh budget counter, FTS5 search (`skills_fts`) |
+| R2 | Bundles only: `builtin/`, `market/{skillId}/{sha}.tgz` (immutable), `personal/`, `curated/`, `quarantine/` (30-day TTL); second bucket for backups |
+| KV | Legacy `prefs:{sub}` and catalog cache only. Never counters or rate limits (eventually consistent, write-limited) |
+| Cache API | Market search/detail responses, 5 min |
+| Queues + DLQ | Ingest jobs (fetch, validate, scan, publish); failures go to DLQ for admin replay |
+| Rate Limiting binding | Per-user abuse limits; soft guard only |
+| Worker secrets | `RELAY_SECRET`, HMAC signing secret, `GITHUB_PAT`, `SENTRY_DSN` |
+
+**Flow by case.** Install: upsert `user_skills` (D1) → read bundle (R2) →
+signed URL, 10 min, bound to `sub` + sha. Sync: `/v1/me/skills?since=` is a D1
+delta query on `(updated_at, rowid)`. Search: FTS5 in D1, response in Cache
+API. Chat edit: `*.md` change → new R2 revision, D1 `current_rev++`.
+**Known limit:** `user_skills` and `personal_*` grow with users; §11 plans to
+shard them to a second D1 (`DB_USERS`). Not built; D1 size limits unchecked.
