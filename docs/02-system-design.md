@@ -619,8 +619,8 @@ sequenceDiagram
     App->>API: GET bundle → install, badge "Unverified"
     Ag-->>U: added (unverified, only you can use it)
     Rv->>API: approve (Access email logged)
-    Note over API: version approved → skill published → in public search; repo registered as source (requireReview)
-    Note over App: reject → submitter sees reason in skill detail; skill stays usable by them, badge "Rejected"
+    Note over API: version approved → skill published → in public search, repo registered as source (requireReview)
+    Note over App: reject → submitter sees reason in skill detail, skill stays usable by them, badge "Rejected"
   else not GitHub / private
     API-->>App: match null, submittable=false
     Ag-->>U: offer to create local skill
